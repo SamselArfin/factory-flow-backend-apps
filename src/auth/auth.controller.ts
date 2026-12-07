@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { AuthService, type AuthUser } from './auth.service.js';
 
 const loginSchema = z.object({
-  email: z.string().email().default('admin@example.com'),
+  operatorId: z.string().min(1).default('OP-104'),
   password: z.string().min(6).default('password123'),
 });
 
@@ -26,27 +26,27 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Sign in with email and password' })
+  @ApiOperation({ summary: 'Sign in with Operator ID (or email) and passcode' })
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['email', 'password'],
+      required: ['operatorId', 'password'],
       properties: {
-        email: { type: 'string', format: 'email', example: 'admin@example.com' },
+        operatorId: { type: 'string', example: 'OP-104' },
         password: { type: 'string', minLength: 6, example: 'password123' },
       },
     },
   })
-  @ApiOkResponse({ description: 'Returns JWT access token and user info' })
-  @ApiUnauthorizedResponse({ description: 'Invalid email or password' })
+  @ApiOkResponse({ description: 'Returns JWT access token, refresh token, and operator info' })
+  @ApiUnauthorizedResponse({ description: 'Invalid Operator ID or Passcode' })
   login(@Body({ schema: loginSchema }) body: LoginInput) {
-    return this.authService.login(body.email, body.password);
+    return this.authService.login(body.operatorId, body.password);
   }
 
   @Get('me')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get the currently authenticated user' })
-  @ApiOkResponse({ description: 'Current user profile' })
+  @ApiOperation({ summary: 'Get the currently authenticated operator' })
+  @ApiOkResponse({ description: 'Current operator profile' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid bearer token' })
   me(@CurrentUser() user: Omit<AuthUser, 'passwordHash'>) {
     return user;

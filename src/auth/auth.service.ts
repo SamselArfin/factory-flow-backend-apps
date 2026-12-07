@@ -3,6 +3,7 @@ import { PasswordHasher, TokenService } from '@nestjs/authentication';
 
 export interface AuthUser {
   id: string;
+  operatorId: string;
   email: string;
   name: string;
   role: string;
@@ -11,7 +12,7 @@ export interface AuthUser {
 
 @Injectable()
 export class AuthService implements OnModuleInit {
-  private readonly users = new Map<string, AuthUser>();
+  private readonly usersByOperatorId = new Map<string, AuthUser>();
 
   constructor(
     private readonly passwordHasher: PasswordHasher,
@@ -20,17 +21,19 @@ export class AuthService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     const demoPasswordHash = await this.passwordHasher.hash('password123');
-    this.users.set('admin@example.com', {
+    const adminUser: AuthUser = {
       id: 'user-1',
+      operatorId: 'OP-104',
       email: 'admin@example.com',
-      name: 'Admin User',
+      name: 'Operator 104 (Admin)',
       role: 'admin',
       passwordHash: demoPasswordHash,
-    });
+    };
+    this.usersByOperatorId.set(adminUser.operatorId.toUpperCase(), adminUser);
   }
 
   findById(id: string): Omit<AuthUser, 'passwordHash'> | undefined {
-    for (const user of this.users.values()) {
+    for (const user of this.usersByOperatorId.values()) {
       if (user.id === id) {
         const { passwordHash: _, ...publicUser } = user;
         return publicUser;
@@ -40,13 +43,19 @@ export class AuthService implements OnModuleInit {
   }
 
   async login(
-    email: string,
+    operatorId: string,
     password: string,
   ): Promise<{ accessToken: string; refreshToken?: string; user: Omit<AuthUser, 'passwordHash'> }> {
-    const found = this.users.get(email.toLowerCase());
+    const key = operatorId.trim().toUpperCase();
+    const found =
+      this.usersByOperatorId.get(key) ??
+      Array.from(this.usersByOperatorId.values()).find(
+        (u) => u.email.toLowerCase() === operatorId.trim().toLowerCase(),
+      );
+
     const valid = await this.passwordHasher.verify(password, found?.passwordHash);
     if (!valid || !found) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid Operator ID or Passcode');
     }
 
     const tokens = await this.tokenService.issue(found.id);

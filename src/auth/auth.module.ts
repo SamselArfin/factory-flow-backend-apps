@@ -20,8 +20,9 @@ export class BearerAuthProvider extends JwtBearerProvider<PublicUser> {
   async validate(claims: { sub: string }): Promise<PublicUser> {
     return {
       id: claims.sub,
+      operatorId: 'OP-104',
       email: 'admin@example.com',
-      name: 'Admin User',
+      name: 'Operator 104 (Admin)',
       role: 'admin',
     };
   }
