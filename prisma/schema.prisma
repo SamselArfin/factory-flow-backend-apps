@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  operatorId   String   @unique
+  email        String   @unique
+  name         String
+  role         String   @default("operator")
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Junction {
+  id                     String   @id
+  name                   String
+  zone                   String
+  greenDurationSec       Int      @default(25)
+  yellowDurationSec      Int      @default(5)
+  allRedDurationSec      Int      @default(2)
+  status                 String   @default("OPERATIONAL")
+  operatingMode          String   @default("AUTOMATIC")
+  controllerHealth       String   @default("ONLINE")
+  lastAckMessage         String
+  lastSync               String
+  activePhase            String   @default("NS_GREEN")
+  transitionCountdownSec Int      @default(25)
+  signals                Json
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  auditRecords AuditRecord[]
+}
+
+model TelemetryEvent {
+  id             String   @id @default(cuid())
+  vehicleId      String
+  vehicleType    String
+  direction      String
+  eventType      String
+  sequenceNumber Int
+  timestamp      String
+  status         String   @default("PROCESSED")
+  createdAt      DateTime @default(now())
+}
+
+model AuditRecord {
+  id            String   @id @default(cuid())
+  timestamp     String
+  eventType     String
+  junctionId    String
+  junctionName  String
+  direction     String
+  vehicleType   String
+  operatingMode String
+  desiredState  String
+  actualState   String
+  result        String
+  details       String
+  createdAt     DateTime @default(now())
+
+  junction Junction @relation(fields: [junctionId], references: [id], onDelete: Cascade)
+}
