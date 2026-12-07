@@ -11,7 +11,10 @@ async function getHandler() {
   }
 
   const app = await NestFactory.create(AppModule);
-  app.enableCors();
+  app.enableCors({
+    origin: ['http://localhost:5173', 'https://factory-flow-lake.vercel.app'],
+    credentials: true,
+  });
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Factory Flow API')

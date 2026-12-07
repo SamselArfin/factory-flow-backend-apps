@@ -7,7 +7,10 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
-  app.enableCors();
+  app.enableCors({
+    origin: ['http://localhost:5173', 'https://factory-flow-lake.vercel.app'],
+    credentials: true,
+  });
   app.enableShutdownHooks();
 
   const swaggerConfig = new DocumentBuilder()
